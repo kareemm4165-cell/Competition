@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الدوري البيئي الإقليمي الثاني — ديسمبر 2026 | جامعة أسيوط</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --brand-forest: #1f6b38;
+      --brand-forest-dark: #144725;
+      --brand-green: #19873d;
+      --brand-green-light: #e8f5ed;
+      --brand-terracotta: #9c522c;
+      --brand-terracotta-light: #fdf3ee;
+      --brand-gold: #d97706;
+      --brand-gold-light: #fef3c7;
+      --brand-cream: #f8fbf9;
+      --glass-surface: rgba(255, 255, 255, 0.88);
+      --shadow-3d: 0 20px 45px rgba(20, 71, 37, 0.25), 0 6px 16px rgba(25, 135, 61, 0.16);
+      /* Bottom 25% reserved for animated 3D background behind stage chairs */
+      --bottom-bg-space: 25vh;
+    }
+
+    body.full-height-mode {
+      --bottom-bg-space: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #eef8f1 0%, #c8e9d3 55%, #1f6b38 100%);
+      color: var(--brand-forest-dark);
+      user-select: none;
+    }
+
+    /* Three.js Animated 3D Background covers 100% of screen including bottom 25% */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle horizon glow separator at 75vh */
+    .stage-horizon-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: var(--bottom-bg-space);
+      height: 3px;
+      background: linear-gradient(90deg, transparent, rgba(253, 230, 138, 0.65), var(--brand-terracotta), rgba(253, 230, 138, 0.65), transparent);
+      z-index: 45;
+      pointer-events: none;
+      transition: bottom 0.4s ease;
+    }
+
+    /* =========================================================
+       FULL-SCREEN GRAND CELEBRATION OVERLAY (CENTERED IN TOP 75%)
+    ========================================================= */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 98;
+      pointer-events: none;
+    }
+
+    .celebration-screen-glow {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at 50% 38%, rgba(253, 230, 138, 0.42) 0%, rgba(25, 135, 61, 0.28) 45%, rgba(20, 71, 37, 0.55) 100%);
+      backdrop-filter: blur(3px);
+      z-index: 92;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .celebration-screen-glow.show {
+      opacity: 1;
+    }
+
+    .celebration-shockwave {
+      position: fixed;
+      top: calc((100vh - var(--bottom-bg-space)) / 2);
+      left: 50%;
+      width: 160px;
+      height: 160px;
+      margin-top: -80px;
+      margin-left: -80px;
+      border-radius: 50%;
+      border: 6px solid rgba(253, 230, 138, 0.85);
+      box-shadow: 0 0 60px rgba(74, 222, 128, 0.8), inset 0 0 40px rgba(217, 119, 6, 0.7);
+      z-index: 93;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .celebration-shockwave.animate {
+      animation: shockwaveExpand 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes shockwaveExpand {
+      0% { transform: scale(0.3); opacity: 1; }
+      100% { transform: scale(8.5); opacity: 0; }
+    }
+
+    .grand-celebration-card {
+      position: fixed;
+      top: calc((100vh - var(--bottom-bg-space)) / 2);
+      left: 50%;
+      width: min(84vw, 700px);
+      transform: translate(-50%, -50%) scale(0.45) rotateX(24deg);
+      background: linear-gradient(145deg, rgba(20, 71, 37, 0.97) 0%, rgba(31, 107, 56, 0.97) 50%, rgba(156, 82, 44, 0.97) 100%);
+      color: #ffffff;
+      border: 4px solid #fde68a;
+      border-radius: 28px;
+      padding: 22px 30px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 60px rgba(253, 230, 138, 0.55);
+      z-index: 96;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .grand-celebration-card.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1) rotateX(0deg);
+    }
+
+    .grand-icons-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-size: 2.6rem;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+      animation: grandIconDance 0.65s ease infinite alternate;
+    }
+
+    @keyframes grandIconDance {
+      from { transform: scale(0.95) translateY(0); }
+      to { transform: scale(1.12) translateY(-6px); }
+    }
+
+    .grand-badge-pill {
+      background: linear-gradient(90deg, #f59e0b, #fde68a, #f59e0b);
+      color: #144725;
+      padding: 5px 22px;
+      border-radius: 999px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .grand-team-name {
+      font-size: clamp(1.7rem, 3.2vw, 2.7rem);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+      text-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .grand-sub-note {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #dcfce7;
+    }
+
+    /* Top Control Bar */
+    .top-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 42px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(20, 71, 37, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--brand-terracotta);
+      color: #ffffff;
+      z-index: 50;
+    }
+
+    .hud-title {
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-logo-wrap {
+      width: 31px;
+      height: 31px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .hud-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .hud-badge {
+      background: var(--brand-terracotta);
+      color: #fff;
+      padding: 2px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      padding: 3px 11px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--brand-terracotta);
+      border-color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 42px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      z-index: 50;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 9.09%;
+      background: linear-gradient(90deg, #4ade80, var(--brand-terracotta));
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 3D Presentation Stage — Strictly fits in Top 75% above stage chairs */
+    .stage {
+      position: fixed;
+      top: 46px;
+      bottom: calc(var(--bottom-bg-space) + 42px);
+      left: 0;
+      right: 0;
+      perspective: 1800px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 20px;
+      z-index: 10;
+      transition: bottom 0.4s ease;
+    }
+
+    .slide {
+      position: absolute;
+      width: calc(100vw - 40px);
+      height: calc(100% - 10px);
+      max-width: 1440px;
+      background: var(--glass-surface);
+      backdrop-filter: blur(12px);
+      border: 3px solid var(--brand-forest);
+      border-radius: 20px;
+      box-shadow: var(--shadow-3d);
+      padding: 10px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      pointer-events: none;
+      transform-style: preserve-3d;
+      transform: translateZ(-260px) rotateY(-16deg) scale(0.92);
+      transition: opacity 0.7s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateZ(0) rotateY(0deg) scale(1);
+    }
+
+    .slide.prev-out {
+      opacity: 0;
+      transform: translateZ(-260px) rotateY(16deg) scale(0.92);
+    }
+
+    /* =========================================================
+       SLIDE 1: 3D VISUAL IDENTITY HERO (CALIBRATED FOR 75VH)
+    ========================================================= */
+    .slide-hero-identity {
+      padding: 0;
+      background: rgba(255, 255, 255, 0.84);
+      border: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .identity-band-top {
+      height: 22px;
+      width: 100%;
+      background: linear-gradient(90deg, #1b6634, #258043, #1b6634);
+      border-bottom: 3px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(20, 71, 37, 0.25);
+      flex-shrink: 0;
+    }
+
+    .identity-band-bottom {
+      height: 22px;
+      width: 100%;
+      background: linear-gradient(90deg, #1b6634, #258043, #1b6634);
+      border-top: 3px solid #ffffff;
+      box-shadow: 0 -3px 10px rgba(20, 71, 37, 0.25);
+      flex-shrink: 0;
+    }
+
+    .identity-inner-frame {
+      flex: 1;
+      min-height: 0;
+      margin: 4px 12px;
+      border: 2px solid var(--brand-forest);
+      border-radius: 14px;
+      padding: 6px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transform-style: preserve-3d;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.92) 0%, rgba(242,250,245,0.78) 100%);
+      box-shadow: inset 0 0 24px rgba(31, 107, 56, 0.08);
+    }
+
+    .deco-hex-cluster {
+      position: absolute;
+      top: 48%;
+      transform: translateY(-50%) translateZ(20px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .deco-hex-cluster.right { right: 10px; }
+    .deco-hex-cluster.left { left: 10px; }
+
+    .hex-3d-node {
+      width: 34px;
+      height: 38px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: linear-gradient(135deg, #258043, #144725);
+      opacity: 0.85;
+      animation: hexPulse3D 4s ease-in-out infinite;
+    }
+    .hex-3d-node.light {
+      width: 26px;
+      height: 30px;
+      background: linear-gradient(135deg, #6ee7b7, #19873d);
+      opacity: 0.65;
+      animation-delay: 1.2s;
+    }
+
+    @keyframes hexPulse3D {
+      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+      50% { transform: translateY(-5px) scale(1.08) rotate(8deg); }
+    }
+
+    .hero-top-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      align-items: start;
+      gap: 10px;
+      z-index: 2;
+      transform-style: preserve-3d;
+    }
+
+    .hero-side-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: translateZ(24px);
+      transition: transform 0.35s ease;
+    }
+
+    .hero-side-block:hover {
+      transform: translateZ(38px) scale(1.03);
+    }
+
+    .hero-logos-pair {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 2px;
+    }
+
+    .hero-logos-pair img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(20, 71, 37, 0.16));
+      transition: transform 0.3s ease;
+    }
+
+    .hero-logos-pair img:hover {
+      transform: translateY(-3px) scale(1.08);
+    }
+
+    .hero-leader-name {
+      font-size: clamp(0.98rem, 1.45vw, 1.28rem);
+      font-weight: 900;
+      color: var(--brand-terracotta);
+      line-height: 1.15;
+    }
+
+    .hero-leader-role {
+      font-size: clamp(0.7rem, 0.92vw, 0.84rem);
+      font-weight: 800;
+      color: #1a2e22;
+      line-height: 1.22;
+      max-width: 280px;
+    }
+
+    .hero-patron-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 2px;
+      transform: translateZ(35px);
+    }
+
+    .hero-patron-center .under-lbl {
+      font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+      font-weight: 900;
+      color: #1a2e22;
+      line-height: 1.1;
+    }
+
+    .hero-patron-center .pres-title {
+      font-size: clamp(1.35rem, 2.2vw, 2rem);
+      font-weight: 900;
+      color: var(--brand-terracotta);
+      line-height: 1.12;
+      text-shadow: 0 4px 12px rgba(156, 82, 44, 0.16);
+    }
+
+    .hero-patron-center .pres-uni {
+      font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+      font-weight: 900;
+      color: #1a2e22;
+      line-height: 1.15;
+    }
+
+    .hero-middle-event {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+      z-index: 2;
+      transform: translateZ(42px);
+    }
+
+    .hero-org-line {
+      font-size: clamp(0.84rem, 1.25vw, 1.12rem);
+      font-weight: 800;
+      color: #1a2e22;
+      line-height: 1.2;
+    }
+
+    .hero-league-headline {
+      font-size: clamp(1.45rem, 2.5vw, 2.2rem);
+      font-weight: 900;
+      color: #1a2e22;
+      line-height: 1.15;
+      text-shadow: 0 6px 16px rgba(20, 71, 37, 0.12);
+    }
+
+    .hero-league-headline span {
+      color: var(--brand-terracotta);
+    }
+
+    .hero-tracks-pills {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 2px;
+    }
+
+    .identity-pill-3d {
+      background: linear-gradient(145deg, #277341, #194d2b);
+      color: #ffffff;
+      padding: 4px 32px;
+      border-radius: 12px;
+      font-size: clamp(0.88rem, 1.25vw, 1.1rem);
+      font-weight: 800;
+      box-shadow: 0 8px 16px rgba(25, 77, 43, 0.25), inset 0 2px 4px rgba(255,255,255,0.25);
+      border: 1.5px solid #4ade80;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: default;
+    }
+
+    .identity-pill-3d:hover {
+      transform: translateY(-4px) scale(1.06);
+      background: linear-gradient(145deg, #b36238, #8c4622);
+      border-color: #fde68a;
+    }
+
+    .hero-bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+      gap: 10px;
+      z-index: 2;
+      transform: translateZ(26px);
+    }
+
+    .sponsor-center-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .sponsor-center-box img {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.14));
+      transition: transform 0.3s ease;
+    }
+
+    .sponsor-center-box img:hover {
+      transform: scale(1.08);
+    }
+
+    .sponsor-center-box span {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: var(--brand-forest-dark);
+    }
+
+    /* =========================================================
+       STANDARD HEADER FOR SLIDES 2 TO 11
+    ========================================================= */
+    .logos-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 5px;
+      border-bottom: 2px solid rgba(31, 107, 56, 0.2);
+      flex-shrink: 0;
+    }
+
+    .logo-pill {
+      background: #ffffff;
+      border: 2px solid var(--brand-forest);
+      border-radius: 10px;
+      padding: 3px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 8px rgba(31, 107, 56, 0.08);
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+    }
+
+    /* SLIDES 2-6 & 9-10: Centered 3D Iconic VIP Spotlight (Calibrated for 75vh) */
+    .centered-vip-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      transform-style: preserve-3d;
+    }
+
+    .iconic-3d-medallion {
+      position: relative;
+      width: 225px;
+      height: 225px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      animation: medallionFloat 4.5s ease-in-out infinite;
+    }
+
+    .iconic-3d-medallion.speech-only {
+      width: 280px;
+      height: 280px;
+    }
+
+    @keyframes medallionFloat {
+      0%, 100% { transform: translateY(0px) rotateY(-8deg) rotateX(4deg); }
+      50% { transform: translateY(-10px) rotateY(8deg) rotateX(-4deg); }
+    }
+
+    .hex-ring-outer {
+      position: absolute;
+      inset: -13px;
+      border-radius: 50%;
+      border: 3.5px dashed var(--brand-green);
+      animation: spinClockwise 20s linear infinite;
+    }
+
+    .hex-ring-inner {
+      position: absolute;
+      inset: -22px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(156, 82, 44, 0.35);
+      border-top-color: var(--brand-terracotta);
+      border-bottom-color: var(--brand-forest);
+      animation: spinCounter 14s linear infinite;
+    }
+
+    @keyframes spinClockwise {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinCounter {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    .vip-icon-circle {
+      width: 205px;
+      height: 205px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, var(--brand-green-light));
+      border: 6px solid var(--brand-forest);
+      box-shadow: 0 18px 38px rgba(20, 71, 37, 0.28), 0 0 0 5px rgba(156, 82, 44, 0.25);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    .iconic-3d-medallion.speech-only .vip-icon-circle {
+      width: 258px;
+      height: 258px;
+    }
+
+    .vip-icon-circle:hover {
+      transform: scale(1.04);
+      border-color: var(--brand-terracotta);
+    }
+
+    .vip-icon-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .vip-caption-plate {
+      background: linear-gradient(135deg, #ffffff, var(--brand-green-light));
+      border: 2.5px solid var(--brand-forest);
+      border-bottom: 5px solid var(--brand-terracotta);
+      border-radius: 18px;
+      padding: 8px 36px;
+      box-shadow: 0 10px 24px rgba(20, 71, 37, 0.14);
+      transform: translateZ(30px);
+    }
+
+    .vip-caption-plate h2 {
+      font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+      font-weight: 900;
+      color: var(--brand-terracotta);
+      margin-bottom: 2px;
+      line-height: 1.2;
+    }
+
+    .vip-caption-plate p {
+      font-size: clamp(0.92rem, 1.3vw, 1.12rem);
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+      line-height: 1.2;
+    }
+
+    /* SLIDES 7 & 8: Universities & Faculties 3D Logos Grid (Calibrated for 75vh) */
+    .section-banner {
+      text-align: center;
+      margin-bottom: 2px;
+      flex-shrink: 0;
+    }
+
+    .section-banner h2 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--brand-forest-dark);
+    }
+
+    .section-banner h2 span {
+      color: var(--brand-terracotta);
+    }
+
+    .uni-grid-3d {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      padding: 4px 14px;
+    }
+
+    .faculties-grid-3d {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 7px;
+      align-items: stretch;
+      padding: 2px 10px;
+    }
+
+    .entity-card-3d {
+      background: #ffffff;
+      border: 2px solid rgba(31, 107, 56, 0.35);
+      border-radius: 14px;
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+      box-shadow: 0 8px 18px rgba(20, 71, 37, 0.1);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .entity-card-3d:hover {
+      transform: translateY(-5px) rotateX(8deg) scale(1.03);
+      border-color: var(--brand-terracotta);
+      box-shadow: 0 14px 26px rgba(156, 82, 44, 0.22);
+    }
+
+    .uni-grid-3d .entity-logo-wrap {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--brand-cream);
+      border: 2.5px solid var(--brand-forest);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .faculties-grid-3d .entity-logo-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--brand-cream);
+      border: 2px solid var(--brand-forest);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .entity-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .entity-card-3d h3 {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--brand-forest-dark);
+      line-height: 1.2;
+    }
+
+    .faculties-grid-3d .entity-card-3d h3 {
+      font-size: 0.78rem;
+    }
+
+    /* =========================================================
+       SLIDE 11: INTERACTIVE PUBLIC DRAW + SELECTABLE MATCH WINNERS
+    ========================================================= */
+    .draw-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--brand-green-light);
+      padding: 4px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--brand-forest);
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .draw-toolbar-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--brand-forest-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .draw-toolbar-title span.date-accent {
+      color: var(--brand-terracotta);
+    }
+
+    .uni-seed-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border: 1.5px solid #d97706;
+      color: #92400e;
+      padding: 1px 9px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 800;
+    }
+
+    .draw-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-action {
+      background: var(--brand-forest);
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-action.terracotta {
+      background: var(--brand-terracotta);
+    }
+
+    .btn-action.celebration-on {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-action.celebration-off {
+      background: #64748b;
+      color: #f1f5f9;
+      opacity: 0.88;
+    }
+
+    .btn-action:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+
+    /* Live Illuminated Status Lamps Bar */
+    .status-lamps-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      background: rgba(20, 71, 37, 0.08);
+      border: 1.5px solid rgba(31, 107, 56, 0.25);
+      border-radius: 9px;
+      padding: 3px 6px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .lamp-pill {
+      font-size: 0.63rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      transition: all 0.4s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .lamp-pill.uni-lamp {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      color: #92400e;
+      border: 1px solid #d97706;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.35);
+    }
+
+    .lamp-pill.fac-lamp {
+      background: #ffffff;
+      color: var(--brand-forest-dark);
+      border: 1px solid var(--brand-green);
+      box-shadow: 0 0 5px rgba(25, 135, 61, 0.2);
+    }
+
+    .lamp-pill.dimmed-off {
+      background: #e5e7eb !important;
+      color: #9ca3af !important;
+      border-color: #d1d5db !important;
+      box-shadow: none !important;
+      opacity: 0.4;
+      text-decoration: line-through;
+      transform: scale(0.95);
+    }
+
+    .bracket-arena {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.15fr) minmax(0, 1.1fr) minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 7px;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .round-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+      background: rgba(232, 245, 237, 0.82);
+      border: 1.5px solid rgba(31, 107, 56, 0.35);
+      border-radius: 14px;
+      padding: 5px;
+      overflow: hidden;
+    }
+
+    .round-header {
+      text-align: center;
+      font-size: 0.71rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--brand-forest);
+      padding: 3px 6px;
+      border-radius: 7px;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+    }
+
+    .teams-scroll-list {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-content: start;
+      gap: 4px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-left: 4px;
+      padding-bottom: 4px;
+    }
+
+    .teams-scroll-list::-webkit-scrollbar,
+    .match-stack::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .teams-scroll-list::-webkit-scrollbar-track,
+    .match-stack::-webkit-scrollbar-track {
+      background: rgba(31, 107, 56, 0.12);
+      border-radius: 999px;
+    }
+
+    .teams-scroll-list::-webkit-scrollbar-thumb,
+    .match-stack::-webkit-scrollbar-thumb {
+      background: var(--brand-forest);
+      border-radius: 999px;
+    }
+
+    .teams-scroll-list::-webkit-scrollbar-thumb:hover,
+    .match-stack::-webkit-scrollbar-thumb:hover {
+      background: var(--brand-terracotta);
+    }
+
+    .team-slot-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      height: 27px;
+      background: #ffffff;
+      border: 1.5px solid var(--brand-forest);
+      border-radius: 7px;
+      padding: 1px 4px;
+      transition: all 0.3s ease;
+    }
+
+    .team-slot-box.uni-seed {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 2px solid #d97706;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.22);
+    }
+
+    .team-slot-box.slot-settled {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .team-slot-box.uni-seed.slot-settled {
+      background: linear-gradient(135deg, #fef9c3 0%, #f3e8d2 100%);
+      border-color: #b45309;
+    }
+
+    .team-slot-box.celebrate-pulse {
+      animation: slotCelebrationGlow 0.9s ease;
+    }
+
+    @keyframes slotCelebrationGlow {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.8); }
+      40% { transform: scale(1.04); box-shadow: 0 0 18px 6px rgba(25, 135, 61, 0.55); border-color: #19873d; }
+      100% { transform: scale(1); box-shadow: none; }
+    }
+
+    .slot-num {
+      background: var(--brand-forest);
+      color: #fff;
+      font-size: 0.64rem;
+      font-weight: 800;
+      min-width: 21px;
+      height: 18px;
+      padding: 0 3px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .slot-num.uni-seed-badge {
+      background: linear-gradient(135deg, #d97706, #9c522c);
+      color: #ffffff;
+      border: 1px solid #fde68a;
+    }
+
+    .slot-num.bye {
+      background: #65a30d;
+      color: #ffffff;
+    }
+
+    .slot-num.best-loser {
+      background: var(--brand-terracotta);
+    }
+
+    .team-select {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 0.69rem;
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+      outline: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .team-select option:disabled {
+      color: #9ca3af;
+      background-color: #f3f4f6;
+      font-weight: 600;
+    }
+
+    .team-slot-box.uni-seed .team-select {
+      color: #78350f;
+      font-weight: 900;
+    }
+
+    .static-slot-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #475569;
+      padding-right: 4px;
+    }
+
+    .match-stack {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-left: 3px;
+    }
+
+    /* Interactive Match Card with Two Selectable Team Winner Buttons */
+    .match-card {
+      background: #ffffff;
+      border: 1.5px solid var(--brand-forest);
+      border-radius: 8px;
+      padding: 2px 4px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+      box-shadow: 0 2px 6px rgba(20, 71, 37, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      flex-shrink: 0;
+      transition: border-color 0.25s ease;
+    }
+
+    .match-card.has-winner {
+      border-color: var(--brand-green);
+      background: #f4fbf6;
+    }
+
+    .match-vs-tag {
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: var(--brand-terracotta);
+      flex-shrink: 0;
+      padding: 0 1px;
+    }
+
+    .team-pick-btn {
+      flex: 1;
+      min-width: 0;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 2px 4px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .team-pick-btn:hover:not(:disabled) {
+      background: #fef3c7;
+      border-color: var(--brand-gold);
+      color: #78350f;
+      transform: translateY(-1px);
+    }
+
+    .team-pick-btn.winner-picked {
+      background: linear-gradient(135deg, #19873d, #1f6b38);
+      color: #ffffff;
+      border-color: #144725;
+      font-weight: 900;
+      box-shadow: 0 2px 6px rgba(25, 135, 61, 0.35);
+    }
+
+    .team-pick-btn.loser-dimmed {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    .team-pick-btn:disabled {
+      cursor: default;
+      opacity: 0.65;
+    }
+
+    .best-loser-box {
+      background: #fffbeb;
+      border: 1.5px dashed var(--brand-terracotta);
+      border-radius: 8px;
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .best-loser-title {
+      font-size: 0.66rem;
+      font-weight: 900;
+      color: var(--brand-terracotta);
+      text-align: center;
+    }
+
+    .best-loser-select {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--brand-terracotta);
+      border-radius: 5px;
+      padding: 2px 4px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--brand-forest-dark);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .champion-stage {
+      min-height: 0;
+      background: linear-gradient(165deg, #ffffff, var(--brand-green-light), var(--brand-terracotta-light));
+      border: 2.5px solid var(--brand-terracotta);
+      border-radius: 14px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      gap: 4px;
+      box-shadow: 0 10px 22px rgba(156, 82, 44, 0.2);
+      overflow-y: auto;
+    }
+
+    .trophy-3d-icon {
+      font-size: 2.3rem;
+      line-height: 1;
+      filter: drop-shadow(0 8px 14px rgba(156, 82, 44, 0.4));
+      animation: trophyFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes trophyFloat {
+      0%, 100% { transform: translateY(0) rotateY(0deg) scale(1); }
+      50% { transform: translateY(-5px) rotateY(18deg) scale(1.06); }
+    }
+
+    .finalists-pick-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Bottom Navigation Dock — Elevated above bottom 25% chairs */
+    .bottom-nav {
+      position: fixed;
+      bottom: var(--bottom-bg-space);
+      left: 0;
+      right: 0;
+      height: 42px;
+      background: rgba(20, 71, 37, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 2px solid var(--brand-terracotta);
+      border-bottom: 2px solid var(--brand-terracotta);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      z-index: 50;
+      transition: bottom 0.4s ease;
+    }
+
+    .nav-btn {
+      background: var(--brand-green);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 20px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--brand-terracotta);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dots-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      border: 1.5px solid #ffffff;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      width: 24px;
+      border-radius: 999px;
+      background: var(--brand-terracotta);
+      border-color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Animated Hexagonal Background Canvas (Fills 100% including bottom 25%) -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="stage-horizon-bar"></div>
+
+  <!-- Full-Screen Grand Celebration Overlay -->
+  <div class="celebration-screen-glow" id="celebration-glow"></div>
+  <div class="celebration-shockwave" id="celebration-shockwave"></div>
+  <div class="grand-celebration-card" id="grand-celebration-card">
+    <div class="grand-icons-row" id="grand-icons">🎉 👑 🎉</div>
+    <div class="grand-badge-pill" id="grand-badge">تم تسكين الفريق في الخانة رقم (1)</div>
+    <div class="grand-team-name" id="grand-team-name">جامعة الأزهر بأسيوط</div>
+    <div class="grand-sub-note" id="grand-sub-note">الدوري البيئي الإقليمي الثاني — ديسمبر 2026</div>
+  </div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Top Control Bar with Official League Logo -->
+  <header class="top-hud">
+    <div class="hud-title">
+      <div class="hud-logo-wrap">
+        <img class="smart-asset" data-asset="logo_eco" data-badge="بيئي" data-c1="#19873d" data-c2="#144725" alt="شعار الدوري البيئي" />
+      </div>
+      <span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span>
+      <span class="hud-badge" id="slide-counter">شريحة 1 من 11</span>
+    </div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="height-mode-btn" onclick="toggleStageHeightMode()" title="تبديل ارتفاع العرض">📐 وضع المسرح (75%)</button>
+      <button class="hud-btn" onclick="toggleFullscreen()" title="اضغط حرف F لملء الشاشة">⛶ ملء الشاشة (F)</button>
+    </div>
+  </header>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <!-- Main 3D Presentation Stage (Top 75% of Screen) -->
+  <main class="stage" id="stage">
+
+    <!-- SLIDE 1: 3D Visual Identity Hero -->
+    <section class="slide slide-hero-identity active" data-index="0" id="hero-3d-slide">
+      <div class="identity-band-top"></div>
+
+      <div class="identity-inner-frame">
+        <div class="deco-hex-cluster right">
+          <div class="hex-3d-node"></div>
+          <div class="hex-3d-node light"></div>
+        </div>
+        <div class="deco-hex-cluster left">
+          <div class="hex-3d-node light"></div>
+          <div class="hex-3d-node"></div>
+        </div>
+
+        <!-- Top 3-Column Row -->
+        <div class="hero-top-grid">
+          <div class="hero-side-block">
+            <div class="hero-logos-pair">
+              <img class="smart-asset" data-asset="logo_assiut" data-badge="أسيوط" data-c1="#1f6b38" data-c2="#9c522c" alt="جامعة أسيوط" />
+              <img class="smart-asset" data-asset="logo_youth" data-badge="رعاية" data-c1="#9c522c" data-c2="#1f6b38" alt="رعاية الطلاب" />
+            </div>
+            <div class="hero-leader-name">أ.د/ محمد أحمد عدوي</div>
+            <div class="hero-leader-role">نائب رئيس الجامعة لشئون خدمة المجتمع وتنمية البيئة</div>
+          </div>
+
+          <div class="hero-patron-center">
+            <div class="under-lbl">تحت رعاية</div>
+            <div class="pres-title">أ.د/ أحمد عبد المولى</div>
+            <div class="pres-uni">رئيس جامعة أسيوط</div>
+          </div>
+
+          <div class="hero-side-block">
+            <div class="hero-logos-pair">
+              <img class="smart-asset" data-asset="logo_eco" data-badge="بيئي" data-c1="#19873d" data-c2="#144725" alt="الدوري البيئي" />
+              <img class="smart-asset" data-asset="logo_sector" data-badge="البيئة" data-c1="#1f6b38" data-c2="#19873d" alt="خدمة المجتمع" />
+            </div>
+            <div class="hero-leader-name">أ.د/ مديحة درويش</div>
+            <div class="hero-leader-role">منسق عام الأنشطة الطلابية</div>
+          </div>
+        </div>
+
+        <!-- Middle Event Headline & 3 Tracks -->
+        <div class="hero-middle-event">
+          <p class="hero-org-line">
+            ينظم قطاع خدمة المجتمع وتنمية البيئة بالتعاون مع قطاع التعليم والطلاب وبمشاركة جامعات الاقليم
+          </p>
+          <h1 class="hero-league-headline">الدوري البيئي الإقليمي الثاني <span>ديسمبر ٢٠٢٦</span></h1>
+          <div class="hero-tracks-pills">
+            <div class="identity-pill-3d">الثقافي</div>
+            <div class="identity-pill-3d">الفني</div>
+            <div class="identity-pill-3d">الرياضي</div>
+          </div>
+        </div>
+
+        <!-- Bottom 3-Column Row -->
+        <div class="hero-bottom-grid">
+          <div class="hero-side-block">
+            <div class="hero-leader-name">د/ هيثم إبراهيم</div>
+            <div class="hero-leader-role">مدير عام الادارة العامة لرعاية الطلاب</div>
+          </div>
+
+          <div class="sponsor-center-box">
+            <span>برعاية</span>
+            <img class="smart-asset" data-asset="logo_sponsor" data-badge="الباحث" data-c1="#1f6b38" data-c2="#9c522c" alt="الباحث العلمي" />
+          </div>
+
+          <div class="hero-side-block">
+            <div class="hero-leader-name">أ.د/ محمد مصطفى حمد</div>
+            <div class="hero-leader-role">منسق عام الدوري البيئي الإقليمي</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="identity-band-bottom"></div>
+    </section>
+
+    <!-- SLIDE 2: Welcome - University President -->
+    <section class="slide" data-index="1">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>جامعة أسيوط</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_1" data-prefer="jpg" data-badge="أ.د" data-c1="#1f6b38" data-c2="#144725" alt="أ.د/ أحمد عبد المولى" />
+          </div>
+        </div>
+        <div class="vip-caption-plate">
+          <h2>أ.د/ أحمد عبد المولى</h2>
+          <p>رئيس جامعة أسيوط</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: Welcome - Prof. Dr. Mohamed Ahmed Adawy -->
+    <section class="slide" data-index="2">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>قطاع شئون خدمة المجتمع وتنمية البيئة</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_2" data-prefer="jpg" data-badge="أ.د" data-c1="#19873d" data-c2="#1f6b38" alt="أ.د/ محمد أحمد عدوي" />
+          </div>
+        </div>
+        <div class="vip-caption-plate">
+          <h2>أ.د/ محمد أحمد عدوي</h2>
+          <p>نائب رئيس الجامعة لشئون خدمة المجتمع وتنمية البيئة</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: Welcome - Prof. Dr. Madiha Darwish -->
+    <section class="slide" data-index="3">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>الأنشطة الطلابية</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_3" data-prefer="jpg" data-badge="أ.د" data-c1="#9c522c" data-c2="#6d381e" alt="أ.د/ مديحة درويش" />
+          </div>
+        </div>
+        <div class="vip-caption-plate">
+          <h2>أ.د/ مديحة درويش</h2>
+          <p>منسق عام الأنشطة الطلابية</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Welcome - Prof. Dr. Mohamed Mostafa Hamad -->
+    <section class="slide" data-index="4">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>منسق عام الدوري البيئي</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_4" data-prefer="jpg" data-badge="أ.د" data-c1="#1f6b38" data-c2="#19873d" alt="أ.د/ محمد مصطفى حمد" />
+          </div>
+        </div>
+        <div class="vip-caption-plate">
+          <h2>أ.د/ محمد مصطفى حمد</h2>
+          <p>منسق عام الدوري البيئي الإقليمي الثاني ديسمبر 2026</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: Welcome - Dr. Haitham Ibrahim Mohamed -->
+    <section class="slide" data-index="5">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>الإدارة العامة لرعاية الطلاب</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_5" data-prefer="jpg" data-badge="د/" data-c1="#144725" data-c2="#9c522c" alt="د/ هيثم إبراهيم محمد" />
+          </div>
+        </div>
+        <div class="vip-caption-plate">
+          <h2>د/ هيثم إبراهيم محمد</h2>
+          <p>مدير عام الإدارة العامة لرعاية الطلاب</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: Participating Universities -->
+    <section class="slide" data-index="6">
+      <div class="logos-header">
+        <div class="logo-pill"><span>جامعات الدوري البيئي الإقليمي الثاني 2026</span></div>
+        <div class="logo-pill"><span>6 جامعات إقليمية وتكنولوجية</span></div>
+      </div>
+      <div class="section-banner">
+        <h2>الجامعات المشاركة في <span>الدوري البيئي الإقليمي الثاني</span></h2>
+      </div>
+      <div class="uni-grid-3d" id="universities-grid"></div>
+    </section>
+
+    <!-- SLIDE 8: Participating Faculties (16 Separate Faculties) -->
+    <section class="slide" data-index="7">
+      <div class="logos-header">
+        <div class="logo-pill"><span>كليات جامعة أسيوط المشاركة — الدوري البيئي الإقليمي الثاني 2026</span></div>
+        <div class="logo-pill"><span>16 كلية متنافسة</span></div>
+      </div>
+      <div class="faculties-grid-3d" id="faculties-grid"></div>
+    </section>
+
+    <!-- SLIDE 9: President Speech (Centered 3D Icon ONLY) -->
+    <section class="slide" data-index="8">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>جامعة أسيوط</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion speech-only">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_1" data-prefer="jpg" data-badge="أ.د" data-c1="#1f6b38" data-c2="#144725" alt="أ.د/ أحمد عبد المولى" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: Prof. Dr. Mohamed Ahmed Adawy Speech (Centered 3D Icon ONLY) -->
+    <section class="slide" data-index="9">
+      <div class="logos-header">
+        <div class="logo-pill"><span>الدوري البيئي الإقليمي الثاني — ديسمبر 2026</span></div>
+        <div class="logo-pill"><span>قطاع شئون خدمة المجتمع وتنمية البيئة</span></div>
+      </div>
+      <div class="centered-vip-stage">
+        <div class="iconic-3d-medallion speech-only">
+          <div class="hex-ring-outer"></div>
+          <div class="hex-ring-inner"></div>
+          <div class="vip-icon-circle">
+            <img class="smart-asset" data-asset="vip_2" data-prefer="jpg" data-badge="أ.د" data-c1="#19873d" data-c2="#1f6b38" alt="أ.د/ محمد أحمد عدوي" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: Interactive Public Draw (Pick Winner + Toggle Celebration) -->
+    <section class="slide" data-index="10">
+      <div class="draw-toolbar">
+        <div class="draw-toolbar-title">
+          <span>🎲 القرعة العلنية — <span class="date-accent">الأحد 6 ديسمبر 2026م</span></span>
+          <span class="uni-seed-legend">👑 الخانات (1، 7، 13، 19، 21) للجامعات الـ 5 | اضغط على اسم الفريق الفائز لتصعيده</span>
+        </div>
+        <div class="draw-controls">
+          <button class="btn-action celebration-on" id="toggle-celebration-btn" onclick="toggleCelebrations()" title="تشغيل أو إيقاف مؤثرات الاحتفال بالفرق">🎉 الاحتفال: مفعّل</button>
+          <button class="btn-action" onclick="autoFillDraw()">⚡ توزيع عشوائي تلقائي</button>
+          <button class="btn-action terracotta" onclick="resetDraw()">🔄 إعادة ضبط القرعة</button>
+        </div>
+      </div>
+
+      <!-- Live Illuminated Status Lamps Bar -->
+      <div class="status-lamps-bar" id="status-lamps-bar"></div>
+
+      <div class="bracket-arena">
+        <!-- Column 1: Preliminary 24 Slots -->
+        <div class="round-col">
+          <div class="round-header">1. الدور التمهيدي (5 جامعات + 16 كلية)</div>
+          <div class="teams-scroll-list" id="draw-slots-container"></div>
+        </div>
+
+        <!-- Column 2: Round of 12 (12 Matches — Click Winning Team) -->
+        <div class="round-col">
+          <div class="round-header">2. دور الـ 12 (اختر الفائز للتصعيد)</div>
+          <div class="match-stack" id="round-12-list"></div>
+        </div>
+
+        <!-- Column 3: Round of 6 / Quarter-Finals (6 Matches — Click Winning Team) -->
+        <div class="round-col">
+          <div class="round-header">3. دور الـ 6 (اختر الفائز للتصعيد)</div>
+          <div class="match-stack" id="round-6-list"></div>
+        </div>
+
+        <!-- Column 4: Semi-Finals + Best Loser -->
+        <div class="round-col">
+          <div class="round-header">4. نصف النهائي + أفضل خاسر</div>
+          <div class="match-stack" id="semi-final-list"></div>
+        </div>
+
+        <!-- Column 5: Final & Champion Selection -->
+        <div class="champion-stage">
+          <div class="round-header" style="width:100%; background:var(--brand-terracotta);">🏆 5. نهائي الدوري البيئي</div>
+          <div class="trophy-3d-icon">🏆</div>
+          <div style="font-size:0.72rem; font-weight:900; color:var(--brand-forest-dark);">اضغط على بطل النهائي للتتويج:</div>
+          <div class="finalists-pick-list" id="finalists-pick-list"></div>
+          <div id="champion-name" style="background:#ffffff; border:2px solid var(--brand-terracotta); border-radius:9px; padding:4px 6px; width:100%; font-size:0.8rem; font-weight:900; color:var(--brand-terracotta);">
+            بانتظار حسم النهائي...
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Dock (Elevated at 75vh above chairs) -->
+  <footer class="bottom-nav">
+    <button class="nav-btn" id="btn-prev" onclick="changeSlide(-1)" disabled>➔ السابق</button>
+    <div class="dots-bar" id="dots-bar"></div>
+    <button class="nav-btn" id="btn-next" onclick="changeSlide(1)">التالي ⬅</button>
+  </footer>
+
+  <script>
+    /* =========================================
+       0. STAGE HEIGHT TOGGLE (75% DEFAULT FOR STAGE CHAIRS)
+    ========================================= */
+    function toggleStageHeightMode() {
+      const isFull = document.body.classList.toggle('full-height-mode');
+      const btn = document.getElementById('height-mode-btn');
+      btn.textContent = isFull ? '🖥️ وضع كامل (100%)' : '📐 وضع المسرح (75%)';
+    }
+
+    /* =========================================
+       1. SMART FOLDER LOADER (images/)
+    ========================================= */
+    function makeSvgBadge(text, bg1, bg2) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="96" fill="url(#g)" stroke="#ffffff" stroke-width="6"/>
+        <text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-size="34" font-family="Cairo,sans-serif" font-weight="900">${text}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function attachSmartLoader(imgEl) {
+      const assetName = imgEl.dataset.asset;
+      const prefer = imgEl.dataset.prefer || 'png';
+      const exts = prefer === 'jpg'
+        ? ['jpg', 'jpeg', 'png', 'webp', 'jfif', 'JPG', 'JPEG', 'PNG']
+        : ['png', 'jpg', 'jpeg', 'webp', 'jfif', 'svg', 'PNG', 'JPG', 'JPEG'];
+
+      const noUnderscore = assetName.replace('_', '');
+      const candidates = [];
+      exts.forEach(ext => candidates.push(`images/${assetName}.${ext}`));
+      if (noUnderscore !== assetName) {
+        exts.forEach(ext => candidates.push(`images/${noUnderscore}.${ext}`));
+      }
+
+      let attempt = 0;
+      const fallbackSvg = makeSvgBadge(
+        imgEl.dataset.badge || '🌿',
+        imgEl.dataset.c1 || '#1f6b38',
+        imgEl.dataset.c2 || '#9c522c'
+      );
+
+      function tryNext() {
+        if (attempt < candidates.length) {
+          imgEl.src = candidates[attempt];
+          attempt++;
+        } else {
+          imgEl.onerror = null;
+          imgEl.src = fallbackSvg;
+        }
+      }
+
+      imgEl.onerror = tryNext;
+      tryNext();
+    }
+
+    const universitiesData = [
+      { id: 'uni_1', name: 'جامعة أسيوط', badge: 'أسيوط', c1: '#1f6b38', c2: '#9c522c' },
+      { id: 'uni_2', name: 'جامعة الأزهر بأسيوط', badge: 'الأزهر', c1: '#19873d', c2: '#144725' },
+      { id: 'uni_3', name: 'جامعة أسيوط الأهلية', badge: 'الأهلية', c1: '#9c522c', c2: '#1f6b38' },
+      { id: 'uni_4', name: 'جامعة بدر بأسيوط (BUA)', badge: 'BUA', c1: '#1e3a8a', c2: '#19873d' },
+      { id: 'uni_5', name: 'جامعة أسيوط الجديدة التكنولوجية', badge: 'التكنولوجية', c1: '#0f766e', c2: '#1f6b38' },
+      { id: 'uni_6', name: 'جامعة أسيوط التكنولوجية الدولية', badge: 'الدولية', c1: '#0284c7', c2: '#144725' }
+    ];
+
+    const facultiesData = [
+      { id: 'fac_1', name: 'كلية الطب', badge: 'طب', c1: '#b91c1c', c2: '#7f1d1d' },
+      { id: 'fac_2', name: 'كلية الصيدلة', badge: 'صيدلة', c1: '#3730a3', c2: '#1e1b4b' },
+      { id: 'fac_3', name: 'كلية التمريض', badge: 'تمريض', c1: '#1d4ed8', c2: '#1e3a8a' },
+      { id: 'fac_4', name: 'كلية العلوم', badge: 'علوم', c1: '#c2410c', c2: '#7c2d12' },
+      { id: 'fac_5', name: 'تكنولوجيا صناعة السكر', badge: 'السكر', c1: '#991b1b', c2: '#1f6b38' },
+      { id: 'fac_6', name: 'الحاسبات والمعلومات', badge: 'حاسبات', c1: '#0e7490', c2: '#155e75' },
+      { id: 'fac_7', name: 'كلية الزراعة', badge: 'زراعة', c1: '#15803d', c2: '#14532d' },
+      { id: 'fac_8', name: 'التربية النوعية', badge: 'نوعية', c1: '#b45309', c2: '#78350f' },
+      { id: 'fac_9', name: 'كلية الآداب', badge: 'آداب', c1: '#1e40af', c2: '#172554' },
+      { id: 'fac_10', name: 'علوم الرياضة', badge: 'رياضة', c1: '#dc2626', c2: '#144725' },
+      { id: 'fac_11', name: 'الخدمة الاجتماعية', badge: 'اجتماعية', c1: '#166534', c2: '#14532d' },
+      { id: 'fac_12', name: 'التربية للطفولة المبكرة', badge: 'طفولة', c1: '#d97706', c2: '#92400e' },
+      { id: 'fac_13', name: 'الفنون الجميلة', badge: 'فنون', c1: '#0f766e', c2: '#134e4a' },
+      { id: 'fac_14', name: 'كلية التربية', badge: 'تربية', c1: '#1d4ed8', c2: '#1e3a8a' },
+      { id: 'fac_15', name: 'كلية الحقوق', badge: 'حقوق', c1: '#9c522c', c2: '#6d381e' },
+      { id: 'fac_16', name: 'كلية الطب البيطري', badge: 'بيطري', c1: '#1f6b38', c2: '#144725' }
+    ];
+
+    function buildGrids() {
+      const uniGrid = document.getElementById('universities-grid');
+      universitiesData.forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'entity-card-3d';
+        card.innerHTML = `
+          <div class="entity-logo-wrap">
+            <img class="smart-asset" data-asset="${u.id}" data-prefer="png" data-badge="${u.badge}" data-c1="${u.c1}" data-c2="${u.c2}" alt="${u.name}" />
+          </div>
+          <h3>${u.name}</h3>
+        `;
+        uniGrid.appendChild(card);
+      });
+
+      const facGrid = document.getElementById('faculties-grid');
+      facultiesData.forEach(f => {
+        const card = document.createElement('div');
+        card.className = 'entity-card-3d';
+        card.innerHTML = `
+          <div class="entity-logo-wrap">
+            <img class="smart-asset" data-asset="${f.id}" data-prefer="png" data-badge="${f.badge}" data-c1="${f.c1}" data-c2="${f.c2}" alt="${f.name}" />
+          </div>
+          <h3>${f.name}</h3>
+        `;
+        facGrid.appendChild(card);
+      });
+
+      document.querySelectorAll('img.smart-asset').forEach(attachSmartLoader);
+    }
+
+    buildGrids();
+
+    /* =========================================
+       2. THREE.JS 3D ANIMATED HEXAGONAL BACKGROUND (FULL 100VH)
+    ========================================= */
+    const canvas = document.getElementById('bg-canvas');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.z = 34;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0x19873d, 1.3);
+    dirLight.position.set(18, 25, 22);
+    scene.add(dirLight);
+
+    const hexShapes = [];
+    const hexGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.35, 6);
+    const hexColors = [0x1f6b38, 0x19873d, 0x9c522c, 0x4ade80];
+
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: hexColors[i % hexColors.length],
+        roughness: 0.35,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.38
+      });
+      const mesh = new THREE.Mesh(hexGeo, mat);
+      mesh.position.set(
+        (Math.random() - 0.5) * 68,
+        (Math.random() - 0.5) * 46,
+        (Math.random() - 0.5) * 26 - 6
+      );
+      mesh.rotation.set(Math.PI / 2 + (Math.random() - 0.5) * 0.6, Math.random() * Math.PI, 0);
+      mesh.userData = {
+        rotZ: (Math.random() - 0.5) * 0.015,
+        phase: Math.random() * Math.PI * 2
+      };
+      scene.add(mesh);
+      hexShapes.push(mesh);
+    }
+
+    let mouseX = 0, mouseY = 0;
+    const heroSlide = document.getElementById('hero-3d-slide');
+
+    document.addEventListener('mousemove', (e) => {
+      const nx = (e.clientX / window.innerWidth - 0.5);
+      const ny = (e.clientY / window.innerHeight - 0.5);
+      mouseX = nx * 3.5;
+      mouseY = ny * 3.5;
+
+      if (heroSlide && heroSlide.classList.contains('active')) {
+        heroSlide.style.transform = `translateZ(0) rotateY(${nx * 6}deg) rotateX(${-ny * 5}deg) scale(1)`;
+      }
+    });
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      const t = Date.now() * 0.001;
+      hexShapes.forEach(m => {
+        m.rotation.z += m.userData.rotZ;
+        m.position.y += Math.sin(t + m.userData.phase) * 0.012;
+      });
+      camera.position.x += (mouseX - camera.position.x) * 0.04;
+      camera.position.y += (-mouseY - camera.position.y) * 0.04;
+      camera.lookAt(scene.position);
+      renderer.render(scene, camera);
+    }
+    animate3D();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    });
+
+    /* =========================================
+       3. FULL-SCREEN GRAND CELEBRATION ENGINE + TOGGLE
+    ========================================= */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+
+    let particles = [];
+    let celebrationTimer = null;
+    let celebrationsEnabled = true;
+
+    function toggleCelebrations() {
+      celebrationsEnabled = !celebrationsEnabled;
+      const btn = document.getElementById('toggle-celebration-btn');
+      if (celebrationsEnabled) {
+        btn.textContent = '🎉 الاحتفال: مفعّل';
+        btn.classList.remove('celebration-off');
+        btn.classList.add('celebration-on');
+      } else {
+        btn.textContent = '🔕 الاحتفال: متوقف';
+        btn.classList.remove('celebration-on');
+        btn.classList.add('celebration-off');
+        // Immediately hide any active celebration overlay and clear particles
+        clearTimeout(celebrationTimer);
+        document.getElementById('celebration-glow').classList.remove('show');
+        document.getElementById('grand-celebration-card').classList.remove('show');
+        document.getElementById('celebration-shockwave').classList.remove('animate');
+        particles = [];
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    function launchFullScreenCelebration(teamName, slotLabel, isUniSeed = false, customBadge = null) {
+      if (!celebrationsEnabled) return;
+
+      const glowEl = document.getElementById('celebration-glow');
+      const waveEl = document.getElementById('celebration-shockwave');
+      const cardEl = document.getElementById('grand-celebration-card');
+      const iconsEl = document.getElementById('grand-icons');
+      const badgeEl = document.getElementById('grand-badge');
+      const nameEl = document.getElementById('grand-team-name');
+
+      iconsEl.textContent = isUniSeed ? '👑 ✨ 🏆 ✨ 👑' : '🎉 ✨ 🌿 ✨ 🎉';
+      badgeEl.textContent = customBadge || (isUniSeed
+        ? `مقعد الجامعات المميز — خانة رقم (${slotLabel})`
+        : `تم سحب وتسكين الخانة رقم (${slotLabel})`);
+      nameEl.textContent = teamName;
+
+      waveEl.classList.remove('animate');
+      void waveEl.offsetWidth;
+      waveEl.classList.add('animate');
+
+      glowEl.classList.add('show');
+      cardEl.classList.add('show');
+
+      clearTimeout(celebrationTimer);
+      celebrationTimer = setTimeout(() => {
+        glowEl.classList.remove('show');
+        cardEl.classList.remove('show');
+      }, 2000);
+
+      const colors = ['#1f6b38', '#19873d', '#4ade80', '#9c522c', '#f59e0b', '#fde68a', '#ffffff'];
+      const origins = [
+        { x: window.innerWidth * 0.15, y: window.innerHeight * 0.72, vxBase: 8, vyBase: -20 },
+        { x: window.innerWidth * 0.85, y: window.innerHeight * 0.72, vxBase: -8, vyBase: -20 },
+        { x: window.innerWidth * 0.50, y: window.innerHeight * 0.40, vxBase: 0, vyBase: -15 },
+        { x: window.innerWidth * 0.30, y: window.innerHeight * 0.20, vxBase: 4, vyBase: -10 },
+        { x: window.innerWidth * 0.70, y: window.innerHeight * 0.20, vxBase: -4, vyBase: -10 }
+      ];
+
+      origins.forEach(origin => {
+        for (let i = 0; i < 65; i++) {
+          particles.push({
+            x: origin.x + (Math.random() - 0.5) * 80,
+            y: origin.y + (Math.random() - 0.5) * 60,
+            vx: origin.vxBase + (Math.random() - 0.5) * 24,
+            vy: origin.vyBase + (Math.random() - 0.5) * 18,
+            size: 8 + Math.random() * 10,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 15,
+            shape: Math.random() > 0.4 ? 'rect' : 'circle',
+            life: 1.0,
+            decay: 0.008 + Math.random() * 0.007
+          });
+        }
+      });
+    }
+
+    function renderConfetti() {
+      requestAnimationFrame(renderConfetti);
+      if (particles.length === 0) {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        return;
+      }
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.vx *= 0.985;
+        p.rotation += p.rotSpeed;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.life);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        if (p.shape === 'circle') {
+          cCtx.beginPath();
+          cCtx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+          cCtx.fill();
+        } else {
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        }
+        cCtx.restore();
+      }
+    }
+    renderConfetti();
+
+    /* =========================================
+       4. 11-SLIDE NAVIGATION & F-KEY FULLSCREEN
+    ========================================= */
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    const dotsBar = document.getElementById('dots-bar');
+    for (let i = 0; i < totalSlides; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot' + (i === 0 ? ' active' : '');
+      dot.onclick = () => goToSlide(i);
+      dotsBar.appendChild(dot);
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+      slides.forEach((s, idx) => {
+        s.classList.remove('active', 'prev-out');
+        s.style.transform = '';
+        if (idx < index) s.classList.add('prev-out');
+      });
+      currentSlide = index;
+      slides[currentSlide].classList.add('active');
+
+      document.querySelectorAll('.dot').forEach((d, idx) => {
+        d.classList.toggle('active', idx === currentSlide);
+      });
+
+      document.getElementById('slide-counter').textContent = `شريحة ${currentSlide + 1} من ${totalSlides}`;
+      document.getElementById('progress-fill').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      document.getElementById('btn-prev').disabled = currentSlide === 0;
+      document.getElementById('btn-next').disabled = currentSlide === totalSlides - 1;
+    }
+
+    function changeSlide(step) {
+      goToSlide(currentSlide + step);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyF' || e.key.toLowerCase() === 'f' || e.key === 'ب') {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft') changeSlide(1);
+      if (e.key === 'ArrowRight') changeSlide(-1);
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    /* =========================================
+       5. INTERACTIVE PUBLIC DRAW — CHOOSE WINNING TEAM IN EVERY MATCH!
+    ========================================= */
+    const drawUniversitiesList = [
+      "🏛️ جامعة الأزهر بأسيوط",
+      "🏛️ جامعة أسيوط الأهلية",
+      "🏛️ جامعة بدر بأسيوط (BUA)",
+      "🏛️ جامعة أسيوط الجديدة التكنولوجية",
+      "🏛️ جامعة أسيوط التكنولوجية الدولية"
+    ];
+
+    const drawFacultiesList = [
+      "كلية الطب",
+      "كلية الصيدلة",
+      "كلية التمريض",
+      "كلية العلوم",
+      "تكنولوجيا صناعة السكر",
+      "الحاسبات والمعلومات",
+      "كلية الزراعة",
+      "التربية النوعية",
+      "كلية الآداب",
+      "علوم الرياضة",
+      "الخدمة الاجتماعية",
+      "التربية للطفولة المبكرة",
+      "الفنون الجميلة",
+      "كلية التربية",
+      "كلية الحقوق",
+      "كلية الطب البيطري"
+    ];
+
+    const slotLabels = [
+      "1","2","3","4","5","6","7","8","9","10","11",
+      "12","13","14","15","16","17","18","19","20","21",
+      "B","أفضل خاسر","B"
+    ];
+
+    const universitySeedSlots = new Set(["1", "7", "13", "19", "21"]);
+
+    const bracketState = {
+      r12Winners: Array(12).fill(null),
+      r6Winners: Array(6).fill(null),
+      semiWinners: Array(3).fill(null),
+      bestLoserSelected: '',
+      bestLoserAdvanced: false,
+      championName: ''
+    };
+
+    const statusLampsBar = document.getElementById('status-lamps-bar');
+    const slotsContainer = document.getElementById('draw-slots-container');
+    const round12List = document.getElementById('round-12-list');
+    const round6List = document.getElementById('round-6-list');
+    const semiFinalList = document.getElementById('semi-final-list');
+    const finalistsPickList = document.getElementById('finalists-pick-list');
+
+    function buildStatusLamps() {
+      statusLampsBar.innerHTML = '';
+      drawUniversitiesList.forEach(uni => {
+        const pill = document.createElement('span');
+        pill.className = 'lamp-pill uni-lamp';
+        pill.dataset.entity = uni;
+        pill.textContent = uni;
+        statusLampsBar.appendChild(pill);
+      });
+      drawFacultiesList.forEach(fac => {
+        const pill = document.createElement('span');
+        pill.className = 'lamp-pill fac-lamp';
+        pill.dataset.entity = fac;
+        pill.textContent = fac;
+        statusLampsBar.appendChild(pill);
+      });
+    }
+
+    function syncUsedEntitiesState() {
+      const selects = document.querySelectorAll('.team-select');
+      const selectedValues = new Set();
+
+      selects.forEach(sel => {
+        const box = sel.closest('.team-slot-box');
+        if (sel.value && !sel.value.startsWith('—')) {
+          selectedValues.add(sel.value);
+          box.classList.add('slot-settled');
+        } else {
+          box.classList.remove('slot-settled');
+        }
+      });
+
+      document.querySelectorAll('.lamp-pill').forEach(pill => {
+        const isChosen = selectedValues.has(pill.dataset.entity);
+        pill.classList.toggle('dimmed-off', isChosen);
+      });
+
+      selects.forEach(sel => {
+        const currentVal = sel.value;
+        Array.from(sel.options).forEach(opt => {
+          if (!opt.value || opt.value.startsWith('—')) return;
+          const isTakenElsewhere = selectedValues.has(opt.value) && opt.value !== currentVal;
+          opt.disabled = isTakenElsewhere;
+          opt.textContent = isTakenElsewhere ? `✖ ${opt.value} (تم الاختيار)` : opt.value;
+        });
+      });
+    }
+
+    function getSlotDisplayValue(slotIdx) {
+      const lbl = slotLabels[slotIdx];
+      if (lbl === 'B') return 'تأهل مباشر (B)';
+      if (lbl === 'أفضل خاسر') return '★ أفضل خاسر';
+      const box = slotsContainer.querySelector(`.team-slot-box[data-slot-index="${slotIdx}"]`);
+      const sel = box ? box.querySelector('select') : null;
+      if (sel && sel.value && !sel.value.startsWith('—')) {
+        return sel.value;
+      }
+      return `خانة ${lbl}`;
+    }
+
+    function getR12WinnerName(i) {
+      const side = bracketState.r12Winners[i];
+      if (side === null) return null;
+      return getSlotDisplayValue(i * 2 + side);
+    }
+
+    function getR6WinnerName(j) {
+      const side = bracketState.r6Winners[j];
+      if (side === null) return null;
+      const teamA = getR12WinnerName(j * 2) || `متأهل مواجهة ${j * 2 + 1}`;
+      const teamB = getR12WinnerName(j * 2 + 1) || `متأهل مواجهة ${j * 2 + 2}`;
+      return side === 0 ? teamA : teamB;
+    }
+
+    function getR6LosersList() {
+      const losers = [];
+      for (let j = 0; j < 6; j++) {
+        const side = bracketState.r6Winners[j];
+        if (side !== null) {
+          const teamA = getR12WinnerName(j * 2);
+          const teamB = getR12WinnerName(j * 2 + 1);
+          const loser = side === 0 ? teamB : teamA;
+          if (loser && !loser.includes('(B)') && !loser.startsWith('خانة')) {
+            losers.push(loser);
+          }
+        }
+      }
+      return losers;
+    }
+
+    function renderAllBracketRounds() {
+      // 1. Round of 12
+      round12List.innerHTML = '';
+      for (let i = 0; i < 12; i++) {
+        const teamA = getSlotDisplayValue(i * 2);
+        const teamB = getSlotDisplayValue(i * 2 + 1);
+        const winSide = bracketState.r12Winners[i];
+
+        const card = document.createElement('div');
+        card.className = 'match-card' + (winSide !== null ? ' has-winner' : '');
+
+        const btnA = document.createElement('button');
+        btnA.type = 'button';
+        btnA.className = 'team-pick-btn' + (winSide === 0 ? ' winner-picked' : (winSide === 1 ? ' loser-dimmed' : ''));
+        btnA.textContent = (winSide === 0 ? '✔ ' : '') + teamA;
+        btnA.title = `اضغط لتأهيل: ${teamA}`;
+        btnA.disabled = teamA === 'تأهل مباشر (B)';
+        btnA.onclick = () => pickR12Winner(i, 0, teamA);
+
+        const vs = document.createElement('span');
+        vs.className = 'match-vs-tag';
+        vs.textContent = '×';
+
+        const btnB = document.createElement('button');
+        btnB.type = 'button';
+        btnB.className = 'team-pick-btn' + (winSide === 1 ? ' winner-picked' : (winSide === 0 ? ' loser-dimmed' : ''));
+        btnB.textContent = (winSide === 1 ? '✔ ' : '') + teamB;
+        btnB.title = `اضغط لتأهيل: ${teamB}`;
+        btnB.disabled = teamB === 'تأهل مباشر (B)';
+        btnB.onclick = () => pickR12Winner(i, 1, teamB);
+
+        card.appendChild(btnA);
+        card.appendChild(vs);
+        card.appendChild(btnB);
+        round12List.appendChild(card);
+      }
+
+      // 2. Round of 6 / Quarter-Finals
+      round6List.innerHTML = '';
+      for (let j = 0; j < 6; j++) {
+        const wA = getR12WinnerName(j * 2);
+        const wB = getR12WinnerName(j * 2 + 1);
+        const teamA = wA || `متأهل مواجهة ${j * 2 + 1}`;
+        const teamB = wB || `متأهل مواجهة ${j * 2 + 2}`;
+        const winSide = bracketState.r6Winners[j];
+
+        const card = document.createElement('div');
+        card.className = 'match-card' + (winSide !== null ? ' has-winner' : '');
+
+        const btnA = document.createElement('button');
+        btnA.type = 'button';
+        btnA.className = 'team-pick-btn' + (winSide === 0 ? ' winner-picked' : (winSide === 1 ? ' loser-dimmed' : ''));
+        btnA.textContent = (winSide === 0 ? '✔ ' : '') + teamA;
+        btnA.title = `اضغط لتأهيل: ${teamA}`;
+        btnA.disabled = !wA;
+        btnA.onclick = () => pickR6Winner(j, 0, teamA);
+
+        const vs = document.createElement('span');
+        vs.className = 'match-vs-tag';
+        vs.textContent = '×';
+
+        const btnB = document.createElement('button');
+        btnB.type = 'button';
+        btnB.className = 'team-pick-btn' + (winSide === 1 ? ' winner-picked' : (winSide === 0 ? ' loser-dimmed' : ''));
+        btnB.textContent = (winSide === 1 ? '✔ ' : '') + teamB;
+        btnB.title = `اضغط لتأهيل: ${teamB}`;
+        btnB.disabled = !wB;
+        btnB.onclick = () => pickR6Winner(j, 1, teamB);
+
+        card.appendChild(btnA);
+        card.appendChild(vs);
+        card.appendChild(btnB);
+        round6List.appendChild(card);
+      }
+
+      // 3. Semi-Finals + Best Loser
+      semiFinalList.innerHTML = '';
+      for (let k = 0; k < 3; k++) {
+        const wA = getR6WinnerName(k * 2);
+        const wB = getR6WinnerName(k * 2 + 1);
+        const teamA = wA || `فائز ربع النهائي ${k * 2 + 1}`;
+        const teamB = wB || `فائز ربع النهائي ${k * 2 + 2}`;
+        const winSide = bracketState.semiWinners[k];
+
+        const card = document.createElement('div');
+        card.className = 'match-card' + (winSide !== null ? ' has-winner' : '');
+
+        const btnA = document.createElement('button');
+        btnA.type = 'button';
+        btnA.className = 'team-pick-btn' + (winSide === 0 ? ' winner-picked' : (winSide === 1 ? ' loser-dimmed' : ''));
+        btnA.textContent = (winSide === 0 ? '✔ ' : '') + teamA;
+        btnA.title = `اضغط لتأهيل: ${teamA}`;
+        btnA.disabled = !wA;
+        btnA.onclick = () => pickSemiWinner(k, 0, teamA);
+
+        const vs = document.createElement('span');
+        vs.className = 'match-vs-tag';
+        vs.textContent = '×';
+
+        const btnB = document.createElement('button');
+        btnB.type = 'button';
+        btnB.className = 'team-pick-btn' + (winSide === 1 ? ' winner-picked' : (winSide === 0 ? ' loser-dimmed' : ''));
+        btnB.textContent = (winSide === 1 ? '✔ ' : '') + teamB;
+        btnB.title = `اضغط لتأهيل: ${teamB}`;
+        btnB.disabled = !wB;
+        btnB.onclick = () => pickSemiWinner(k, 1, teamB);
+
+        card.appendChild(btnA);
+        card.appendChild(vs);
+        card.appendChild(btnB);
+        semiFinalList.appendChild(card);
+      }
+
+      const losers = getR6LosersList();
+      const blBox = document.createElement('div');
+      blBox.className = 'best-loser-box';
+      blBox.innerHTML = `<div class="best-loser-title">★ بطاقة أفضل خاسر (ربع النهائي)</div>`;
+
+      const blSelect = document.createElement('select');
+      blSelect.className = 'best-loser-select';
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = losers.length ? '— اختر أفضل خاسر —' : '— يظهر بعد حسم ربع النهائي —';
+      blSelect.appendChild(defaultOpt);
+
+      losers.forEach(lTeam => {
+        const opt = document.createElement('option');
+        opt.value = lTeam;
+        opt.textContent = lTeam;
+        if (bracketState.bestLoserSelected === lTeam) opt.selected = true;
+        blSelect.appendChild(opt);
+      });
+
+      blSelect.onchange = () => {
+        bracketState.bestLoserSelected = blSelect.value;
+        bracketState.bestLoserAdvanced = Boolean(blSelect.value);
+        blSelect.blur();
+        renderAllBracketRounds();
+        if (blSelect.value) {
+          launchFullScreenCelebration(blSelect.value, 'أفضل خاسر', true, '★ تأهل ببطاقة أفضل خاسر إلى المربع الذهبي!');
+        }
+      };
+
+      blBox.appendChild(blSelect);
+      semiFinalList.appendChild(blBox);
+
+      // 4. Finalists & Champion Selection
+      finalistsPickList.innerHTML = '';
+      const finalists = [];
+      for (let k = 0; k < 3; k++) {
+        const side = bracketState.semiWinners[k];
+        if (side !== null) {
+          const teamA = getR6WinnerName(k * 2);
+          const teamB = getR6WinnerName(k * 2 + 1);
+          const winner = side === 0 ? teamA : teamB;
+          if (winner) finalists.push(winner);
+        }
+      }
+      if (bracketState.bestLoserAdvanced && bracketState.bestLoserSelected) {
+        finalists.push(`★ ${bracketState.bestLoserSelected}`);
+      }
+
+      if (finalists.length === 0) {
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size:0.65rem; font-weight:700; color:#475569; padding:3px;';
+        hint.textContent = 'صعّد الفائزين من نصف النهائي لاختيار البطل';
+        finalistsPickList.appendChild(hint);
+      } else {
+        finalists.forEach(fName => {
+          const cleanName = fName.replace(/^★\s*/, '');
+          const isChamp = bracketState.championName === cleanName;
+          const fBtn = document.createElement('button');
+          fBtn.type = 'button';
+          fBtn.className = 'team-pick-btn' + (isChamp ? ' winner-picked' : '');
+          fBtn.style.width = '100%';
+          fBtn.textContent = (isChamp ? '👑 ' : '🏅 ') + fName;
+          fBtn.onclick = () => crownChampion(cleanName);
+          finalistsPickList.appendChild(fBtn);
+        });
+      }
+
+      document.getElementById('champion-name').textContent = bracketState.championName
+        ? `👑 ${bracketState.championName}`
+        : 'بانتظار حسم النهائي...';
+    }
+
+    function pickR12Winner(matchIdx, side, teamName) {
+      bracketState.r12Winners[matchIdx] = side;
+      const r6Idx = Math.floor(matchIdx / 2);
+      bracketState.r6Winners[r6Idx] = null;
+      bracketState.semiWinners[Math.floor(r6Idx / 2)] = null;
+      renderAllBracketRounds();
+      launchFullScreenCelebration(teamName, `مواجهة ${matchIdx + 1}`, false, '✅ فوز وتأهل إلى دور الـ 6!');
+    }
+
+    function pickR6Winner(matchIdx, side, teamName) {
+      bracketState.r6Winners[matchIdx] = side;
+      bracketState.semiWinners[Math.floor(matchIdx / 2)] = null;
+      renderAllBracketRounds();
+      launchFullScreenCelebration(teamName, `ربع النهائي ${matchIdx + 1}`, false, '🔥 فوز وتأهل إلى نصف النهائي!');
+    }
+
+    function pickSemiWinner(matchIdx, side, teamName) {
+      bracketState.semiWinners[matchIdx] = side;
+      renderAllBracketRounds();
+      launchFullScreenCelebration(teamName, `نصف النهائي ${matchIdx + 1}`, true, '🌟 تأهل مستحق إلى نهائي الدوري البيئي!');
+    }
+
+    function crownChampion(name) {
+      bracketState.championName = name;
+      renderAllBracketRounds();
+      launchFullScreenCelebration(name, 'النهائي', true, '🏆 مبروك بطل الدوري البيئي الإقليمي الثاني 2026!');
+    }
+
+    function initDrawBracket() {
+      bracketState.r12Winners = Array(12).fill(null);
+      bracketState.r6Winners = Array(6).fill(null);
+      bracketState.semiWinners = Array(3).fill(null);
+      bracketState.bestLoserSelected = '';
+      bracketState.bestLoserAdvanced = false;
+      bracketState.championName = '';
+
+      buildStatusLamps();
+      slotsContainer.innerHTML = '';
+
+      slotLabels.forEach((lbl, idx) => {
+        const isStructural = (lbl === 'B' || lbl === 'أفضل خاسر');
+        const isUniSeed = universitySeedSlots.has(lbl);
+
+        const box = document.createElement('div');
+        box.className = 'team-slot-box' + (isUniSeed ? ' uni-seed' : '');
+        box.dataset.slotIndex = idx;
+
+        let badgeClass = 'slot-num';
+        if (isUniSeed) badgeClass += ' uni-seed-badge';
+        else if (lbl === 'B') badgeClass += ' bye';
+        else if (lbl === 'أفضل خاسر') badgeClass += ' best-loser';
+
+        const badgeText = lbl === 'أفضل خاسر' ? '★' : (isUniSeed ? `👑${lbl}` : lbl);
+        box.innerHTML = `<span class="${badgeClass}">${badgeText}</span>`;
+
+        if (isStructural) {
+          const staticLbl = document.createElement('span');
+          staticLbl.className = 'static-slot-label';
+          staticLbl.textContent = lbl === 'B' ? 'تأهل مباشر (Bye)' : 'أفضل خاسر';
+          box.appendChild(staticLbl);
+        } else {
+          const select = document.createElement('select');
+          select.className = 'team-select';
+          select.dataset.slot = idx;
+
+          const placeholder = document.createElement('option');
+          placeholder.value = isUniSeed ? '— اختر الجامعة —' : '— اختر الكلية —';
+          placeholder.textContent = placeholder.value;
+          select.appendChild(placeholder);
+
+          const pool = isUniSeed ? drawUniversitiesList : drawFacultiesList;
+          pool.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            opt.textContent = item;
+            select.appendChild(opt);
+          });
+
+          select.onchange = () => {
+            syncUsedEntitiesState();
+            renderAllBracketRounds();
+            select.blur();
+            if (select.value && !select.value.startsWith('—')) {
+              if (celebrationsEnabled) {
+                box.classList.remove('celebrate-pulse');
+                void box.offsetWidth;
+                box.classList.add('celebrate-pulse');
+              }
+              launchFullScreenCelebration(select.value, lbl, isUniSeed);
+            }
+          };
+
+          box.appendChild(select);
+        }
+
+        slotsContainer.appendChild(box);
+      });
+
+      renderAllBracketRounds();
+    }
+
+    function autoFillDraw() {
+      const shuffledUnis = [...drawUniversitiesList].sort(() => Math.random() - 0.5);
+      const shuffledFacs = [...drawFacultiesList].sort(() => Math.random() - 0.5);
+      const selects = document.querySelectorAll('.team-select');
+
+      let uIdx = 0;
+      let fIdx = 0;
+      selects.forEach(sel => {
+        const slotIdx = parseInt(sel.dataset.slot, 10);
+        const lbl = slotLabels[slotIdx];
+        if (universitySeedSlots.has(lbl)) {
+          sel.value = shuffledUnis[uIdx++];
+        } else {
+          sel.value = shuffledFacs[fIdx++];
+        }
+      });
+
+      syncUsedEntitiesState();
+      renderAllBracketRounds();
+      launchFullScreenCelebration(
+        'تم تسكين جميع الجامعات الـ 5 والكليات الـ 16',
+        'القرعة الكاملة',
+        true,
+        '⚡ اكتملت القرعة العلنية — اضغط على الفائز في كل مباراة للتصعيد!'
+      );
+    }
+
+    function resetDraw() {
+      initDrawBracket();
+    }
+
+    initDrawBracket();
+  </script>
+</body>
+</html>
